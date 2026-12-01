@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Where Does Prediction Uncertainty Live? — Dynamical Systems Project</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; scroll-behavior: smooth; }
+    code, pre, .font-mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+    .math-pill { background: #eff6ff; color: #1e3a8a; border: 1px solid #bfdbfe; }
+    input[type="range"] { accent-color: #1d4ed8; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+      <a href="#top" class="font-semibold text-slate-900 tracking-tight text-sm sm:text-base truncate">
+        Prediction Deviation Sets
+      </a>
+      <nav class="hidden sm:flex items-center gap-6 text-sm font-medium text-slate-600">
+        <a href="#overview" class="hover:text-blue-700 transition">Overview</a>
+        <a href="#simulator" class="hover:text-blue-700 transition">Simulator</a>
+        <a href="#proof" class="hover:text-blue-700 transition">Visual Proof</a>
+        <a href="#results" class="hover:text-blue-700 transition">Results</a>
+        <a href="#code" class="hover:text-blue-700 transition">Code</a>
+      </nav>
+      <a href="#simulator" class="sm:hidden text-xs font-semibold px-3 py-1.5 rounded-full bg-blue-700 text-white">
+        Simulator
+      </a>
+    </div>
+  </header>
+
+  <main id="top" class="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-14">
+
+    <!-- Hero -->
+    <section id="overview" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-10">
+      <div class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider px-3 py-1 rounded-full math-pill mb-4">
+        Preliminary Research Note &amp; Interactive Lab
+      </div>
+      <h1 class="text-2xl sm:text-4xl font-bold text-slate-900 tracking-tight leading-tight">
+        Where Does Prediction Uncertainty Live in Dynamical Systems?
+      </h1>
+      <p class="mt-4 text-slate-600 text-base sm:text-lg leading-relaxed max-w-3xl">
+        Instead of summarizing a forecast model with a single average error, this project asks a geometric question:
+        <strong class="text-slate-900">do the states that cause prediction uncertainty jump around randomly, or do the exact same states keep causing uncertainty step after step?</strong>
+      </p>
+
+      <div class="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
+          <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">One-Step Error Bound</div>
+          <div class="mt-2 font-mono text-sm sm:text-base font-semibold text-blue-900">e(&Phi;(x)) &le; L &middot; e(x) + &delta;(x)</div>
+          <p class="mt-1.5 text-xs text-slate-600">Works even for non-invertible, chaotic folding maps.</p>
+        </div>
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
+          <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Exact Commutation (<span class="normal-case">&delta; = 0</span>)</div>
+          <div class="mt-2 font-mono text-sm sm:text-base font-semibold text-blue-900">&mu;(D &Delta; &Phi;<sup>&minus;1</sup>(D)) = 0</div>
+          <p class="mt-1.5 text-xs text-slate-600">The uncertainty-generating set stays fixed up to measure zero.</p>
+        </div>
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
+          <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Almost-Commutation (<span class="normal-case">&delta; &le; &varepsilon;</span>)</div>
+          <div class="mt-2 font-mono text-sm sm:text-base font-semibold text-blue-900">&mu;(D<sub>&eta;</sub> &Delta; &Phi;<sup>&minus;1</sup>(D<sub>&eta;</sub>)) &le; 2&mu;(S<sub>&eta;</sub>)</div>
+          <p class="mt-1.5 text-xs text-slate-600">Leakage is bounded by a thin border strip S<sub>&eta;</sub>.</p>
+        </div>
+      </div>
+
+      <div class="mt-7 flex flex-wrap items-center gap-3">
+        <a href="#simulator" class="inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold transition">
+          Launch Interactive Simulator
+        </a>
+        <a href="#code" class="inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-sm font-semibold transition">
+          View Python Verification Code
+        </a>
+        <span class="text-xs text-slate-500 ml-auto">By <strong>Ibrahim Acikgoz</strong> &middot; 10th-Grade Self-Study Project</span>
+      </div>
+      <div class="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center gap-2 text-xs text-slate-600">
+        <span class="font-semibold text-slate-500 uppercase tracking-wide mr-1">Tools Used:</span>
+        <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200 font-medium">Lean 4 + Mathlib</span>
+        <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-medium">Python &amp; NumPy</span>
+        <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 font-medium">LuaLaTeX</span>
+        <span class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-800 border border-blue-200 font-medium">HTML5 Canvas</span>
+        <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-medium">Google Antigravity</span>
+      </div>
+    </section>
+
+    <!-- Interactive Simulator -->
+    <section id="simulator" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Interactive Error-Region Simulator</h2>
+          <p class="text-sm text-slate-600 mt-1">
+            Switch between three dynamical systems and adjust the perturbation &varepsilon;<sub>0</sub> and threshold &eta; to watch the exact zone (<span class="text-blue-700 font-semibold">blue</span>), border strip S<sub>&eta;</sub> (<span class="text-amber-600 font-semibold">amber</span>), and high-error zone D<sub>&eta;</sub> (<span class="text-red-700 font-semibold">red</span>).
+          </p>
+        </div>
+        <div class="inline-flex rounded-xl bg-slate-100 p-1 self-start sm:self-auto" role="tablist">
+          <button id="tab-doubling" type="button" class="sys-tab whitespace-nowrap px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-blue-800 shadow-sm transition">
+            Doubling Map
+          </button>
+          <button id="tab-disk" type="button" class="sys-tab whitespace-nowrap px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition">
+            Spinning Disk
+          </button>
+          <button id="tab-henon" type="button" class="sys-tab whitespace-nowrap px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition">
+            H&eacute;non Attractor
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Canvas Container -->
+        <div class="lg:col-span-8 space-y-3">
+          <div class="relative w-full h-80 sm:h-96 rounded-xl border border-slate-200 bg-slate-950 overflow-hidden">
+            <canvas id="simCanvas" class="w-full h-full block"></canvas>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600 px-1">
+            <div class="flex items-center gap-4">
+              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-blue-500 inline-block"></span> Low error (e &le; (&eta;&minus;&varepsilon;)/L)</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-amber-400 inline-block"></span> Border strip S<sub>&eta;</sub></span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-red-500 inline-block"></span> High-error zone D<sub>&eta;</sub></span>
+            </div>
+            <div id="sysFormula" class="font-mono text-slate-700 font-medium"></div>
+          </div>
+        </div>
+
+        <!-- Controls & Metrics -->
+        <div class="lg:col-span-4 space-y-5">
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-4">
+            <div>
+              <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                <label for="epsSlider">Perturbation &varepsilon;<sub>0</sub></label>
+                <span id="epsVal" class="font-mono text-blue-800">0.015</span>
+              </div>
+              <input id="epsSlider" type="range" min="0.000" max="0.080" step="0.001" value="0.015" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                <label for="etaSlider">Error threshold &eta;</label>
+                <span id="etaVal" class="font-mono text-blue-800">0.120</span>
+              </div>
+              <input id="etaSlider" type="range" min="0.010" max="0.450" step="0.005" value="0.120" class="w-full" />
+            </div>
+
+            <div class="flex items-center gap-2 pt-1">
+              <button id="toggleAnimBtn" type="button" class="flex-1 px-3 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold transition">
+                Pause Orbit
+              </button>
+              <button id="resetBtn" type="button" class="px-3 py-2 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-semibold transition">
+                Reset
+              </button>
+            </div>
+          </div>
+
+          <!-- Live Readouts -->
+          <div class="rounded-xl bg-white border border-slate-200 p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">Live Numerical Check</span>
+              <span id="boundBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Bound holds</span>
+            </div>
+            <div class="grid grid-cols-2 gap-3 text-sm">
+              <div class="rounded-lg bg-slate-50 p-2.5 border border-slate-100">
+                <div class="text-[11px] text-slate-500">Error zone &mu;(D<sub>&eta;</sub>)</div>
+                <div id="mMuA" class="font-mono font-bold text-slate-900 mt-0.5">—</div>
+              </div>
+              <div class="rounded-lg bg-slate-50 p-2.5 border border-slate-100">
+                <div class="text-[11px] text-slate-500">Border strip &mu;(S<sub>&eta;</sub>)</div>
+                <div id="mBeta" class="font-mono font-bold text-amber-700 mt-0.5">—</div>
+              </div>
+              <div class="rounded-lg bg-slate-50 p-2.5 border border-slate-100">
+                <div class="text-[11px] text-slate-500">Actual change</div>
+                <div id="mSym" class="font-mono font-bold text-red-700 mt-0.5">—</div>
+              </div>
+              <div class="rounded-lg bg-slate-50 p-2.5 border border-slate-100">
+                <div class="text-[11px] text-slate-500">Bound 2&mu;(S<sub>&eta;</sub>)</div>
+                <div id="mBound" class="font-mono font-bold text-blue-800 mt-0.5">—</div>
+              </div>
+            </div>
+            <p id="sysNote" class="text-xs text-slate-600 leading-relaxed"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Visual Proof -->
+    <section id="proof" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">
+      <div>
+        <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Why It Works: One Triangle</h2>
+        <p class="text-sm text-slate-600 mt-1 max-w-3xl">
+          Tomorrow's prediction error <span class="font-mono">e(&Phi;(x))</span> is the distance between <span class="font-mono">f(&Phi;(x))</span> and <span class="font-mono">&Phi;(&Phi;(x))</span>. Detouring through <span class="font-mono">&Phi;(f(x))</span> splits the step into the order gap <span class="font-mono">&delta;(x)</span> plus at most <span class="font-mono">L &middot; e(x)</span>.
+        </p>
+      </div>
+
+      <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 overflow-x-auto">
+        <svg viewBox="0 0 760 250" class="w-full max-w-3xl mx-auto h-auto" role="img" aria-label="Geometric triangle proof diagram">
+          <defs>
+            <marker id="arrBlue" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+              <path d="M0,0 L8,4 L0,8 Z" fill="#1e3a8a" />
+            </marker>
+            <marker id="arrLight" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+              <path d="M0,0 L8,4 L0,8 Z" fill="#64748b" />
+            </marker>
+          </defs>
+          <!-- Arrows -->
+          <line x1="70" y1="55" x2="310" y2="55" stroke="#1e3a8a" stroke-width="2.4" marker-end="url(#arrBlue)" />
+          <line x1="70" y1="55" x2="70" y2="195" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrLight)" />
+          <line x1="320" y1="55" x2="625" y2="55" stroke="#1e3a8a" stroke-width="2.4" marker-end="url(#arrBlue)" />
+          <line x1="320" y1="55" x2="452" y2="136" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrLight)" />
+          <line x1="70" y1="205" x2="625" y2="205" stroke="#1e3a8a" stroke-width="2.4" marker-end="url(#arrBlue)" />
+
+          <!-- Distance lines -->
+          <line x1="70" y1="205" x2="320" y2="55" stroke="#b91c1c" stroke-width="2" stroke-dasharray="6 5" />
+          <line x1="460" y1="142" x2="635" y2="55" stroke="#b91c1c" stroke-width="2.8" />
+          <line x1="460" y1="142" x2="635" y2="205" stroke="#0f766e" stroke-width="2.8" />
+          <line x1="635" y1="205" x2="635" y2="55" stroke="#2563eb" stroke-width="2.6" />
+
+          <!-- Nodes -->
+          <circle cx="70" cy="55" r="6" fill="#1e3a8a" />
+          <circle cx="320" cy="55" r="6" fill="#1e3a8a" />
+          <circle cx="70" cy="205" r="6" fill="#1e3a8a" />
+          <circle cx="635" cy="55" r="6" fill="#1e3a8a" />
+          <circle cx="635" cy="205" r="6" fill="#1e3a8a" />
+          <circle cx="460" cy="142" r="6" fill="#1e3a8a" />
+
+          <!-- Labels -->
+          <text x="52" y="60" font-size="15" font-weight="600" fill="#0f172a" text-anchor="end">x</text>
+          <text x="320" y="36" font-size="14" font-weight="600" fill="#0f172a" text-anchor="middle">&Phi;(x) (true next)</text>
+          <text x="70" y="232" font-size="14" font-weight="600" fill="#0f172a" text-anchor="middle">f(x) (predicted)</text>
+          <text x="635" y="36" font-size="14" font-weight="600" fill="#0f172a" text-anchor="middle">&Phi;(&Phi;(x))</text>
+          <text x="635" y="232" font-size="14" font-weight="600" fill="#0f172a" text-anchor="middle">&Phi;(f(x))</text>
+          <text x="446" y="150" font-size="14" font-weight="600" fill="#0f172a" text-anchor="end">f(&Phi;(x))</text>
+
+          <text x="195" y="44" font-size="14" fill="#1e3a8a" text-anchor="middle">&Phi;</text>
+          <text x="54" y="135" font-size="14" fill="#475569" text-anchor="end">f</text>
+          <text x="478" y="44" font-size="14" fill="#1e3a8a" text-anchor="middle">&Phi;</text>
+          <text x="372" y="114" font-size="14" fill="#475569" text-anchor="end">f</text>
+          <text x="350" y="226" font-size="14" fill="#1e3a8a" text-anchor="middle">&Phi;</text>
+
+          <text x="182" y="122" font-size="14" font-weight="600" fill="#b91c1c" transform="rotate(-31 182 122)">e(x)</text>
+          <text x="536" y="88" font-size="14" font-weight="600" fill="#b91c1c" transform="rotate(-26 536 88)">e(&Phi;(x))</text>
+          <text x="538" y="190" font-size="14" font-weight="600" fill="#0f766e" transform="rotate(20 538 190)">&delta;(x)</text>
+          <text x="650" y="135" font-size="14" font-weight="600" fill="#1d4ed8">&le; L e(x)</text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- Verified Numerical Results -->
+    <section id="results" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-5">
+      <div>
+        <h2 class="text-xl sm:text-2xl font-bold text-slate-900">High-Resolution Numerical Verification</h2>
+        <p class="text-sm text-slate-600 mt-1">
+          Computed on <span class="font-mono">1,000,000</span> uniformly spaced points on the circle doubling map <span class="font-mono">&Phi;(x) = 2x mod 1</span> with <span class="font-mono">f(x) = (4x + &varepsilon;<sub>0</sub> sin(2&pi;x)) mod 1</span> and threshold <span class="font-mono">&eta; = 5&varepsilon;</span>.
+        </p>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+              <th class="py-2.5 pr-4">Perturbation &varepsilon;<sub>0</sub></th>
+              <th class="py-2.5 px-4 text-right">&mu;(D<sub>&eta;</sub>)</th>
+              <th class="py-2.5 px-4 text-right">Border strip &mu;(S<sub>&eta;</sub>)</th>
+              <th class="py-2.5 px-4 text-right">&mu;(D<sub>&eta;</sub> &Delta; &Phi;<sup>&minus;1</sup>D<sub>&eta;</sub>)</th>
+              <th class="py-2.5 pl-4 text-right">Bound 2&mu;(S<sub>&eta;</sub>)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 font-mono text-xs sm:text-sm">
+            <tr><td class="py-2.5 pr-4">1.0 &times; 10<sup>&minus;3</sup></td><td class="py-2.5 px-4 text-right">0.974020</td><td class="py-2.5 px-4 text-right">0.015588</td><td class="py-2.5 px-4 text-right text-red-700">0.026060</td><td class="py-2.5 pl-4 text-right text-blue-800">0.031176</td></tr>
+            <tr><td class="py-2.5 pr-4">5.0 &times; 10<sup>&minus;4</sup></td><td class="py-2.5 px-4 text-right">0.987010</td><td class="py-2.5 px-4 text-right">0.007792</td><td class="py-2.5 px-4 text-right text-red-700">0.013010</td><td class="py-2.5 pl-4 text-right text-blue-800">0.015584</td></tr>
+            <tr><td class="py-2.5 pr-4">1.0 &times; 10<sup>&minus;4</sup></td><td class="py-2.5 px-4 text-right">0.997402</td><td class="py-2.5 px-4 text-right">0.001560</td><td class="py-2.5 px-4 text-right text-red-700">0.002598</td><td class="py-2.5 pl-4 text-right text-blue-800">0.003120</td></tr>
+            <tr><td class="py-2.5 pr-4">5.0 &times; 10<sup>&minus;5</sup></td><td class="py-2.5 px-4 text-right">0.998702</td><td class="py-2.5 px-4 text-right">0.000780</td><td class="py-2.5 px-4 text-right text-red-700">0.001298</td><td class="py-2.5 pl-4 text-right text-blue-800">0.001560</td></tr>
+            <tr class="bg-blue-50/50 font-semibold"><td class="py-2.5 pr-4">1.0 &times; 10<sup>&minus;5</sup></td><td class="py-2.5 px-4 text-right">0.999742</td><td class="py-2.5 px-4 text-right">0.000156</td><td class="py-2.5 px-4 text-right text-red-700">0.000258</td><td class="py-2.5 pl-4 text-right text-blue-800">0.000312</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Python Code -->
+    <section id="code" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Verification Code: Python &amp; Lean 4</h2>
+          <p id="codeSubtitle" class="text-sm text-slate-600 mt-1">Run locally with <span class="font-mono">python3 experiments.py</span> (requires NumPy) or open <span class="font-mono">PredictionDeviation.lean</span> in Lean 4 + Mathlib.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex rounded-lg bg-slate-100 p-1" role="tablist">
+            <button id="code-tab-py" type="button" class="px-3 py-1 rounded-md text-xs font-semibold bg-white text-blue-800 shadow-sm transition">Python</button>
+            <button id="code-tab-lean" type="button" class="px-3 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Lean 4</button>
+          </div>
+          <button id="copyCodeBtn" type="button" class="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+            Copy Code
+          </button>
+          <button id="downloadCodeBtn" type="button" class="px-3.5 py-2 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-xs font-semibold transition">
+            Download .py
+          </button>
+        </div>
+      </div>
+
+      <pre id="pythonCode" class="rounded-xl bg-slate-950 text-slate-100 p-4 sm:p-5 text-xs leading-relaxed overflow-x-auto">import numpy as np
+
+# 1. Circle Doubling Map: Phi(x) = 2x mod 1
+x = np.linspace(0.0, 1.0, 1_000_000, endpoint=False)
+Phi = lambda z: (2.0 * z) % 1.0
+Phi_x = Phi(x)
+
+print("Doubling Map Verification (N = 1,000,000):")
+for eps0 in [1e-3, 5e-4, 1e-4, 5e-5, 1e-5]:
+    eps = 1.5 * np.sqrt(3.0) * eps0
+    eta, eta_low = 5.0 * eps, 2.0 * eps
+    f = lambda z: (4.0 * z + eps0 * np.sin(2.0 * np.pi * z)) % 1.0
+    d0 = (f(x) - Phi(x)) % 1.0
+    d1 = (f(Phi_x) - Phi(Phi_x)) % 1.0
+    ex = np.minimum(d0, 1.0 - d0)
+    ePhix = np.minimum(d1, 1.0 - d1)
+    A, Phi_inv_A = (ex > eta), (ePhix > eta)
+    mu_A = np.mean(A)
+    beta = np.mean((ex > eta_low) & (ex <= eta))
+    sym = np.mean(A ^ Phi_inv_A)
+    print(f"eps0={eps0:.0e} | mu(D_eta)={mu_A:.6f} | strip={beta:.6f} | change={sym:.6f} <= {2*beta:.6f}")
+
+# 2. Henon Map Attractor Check
+a, b = 1.4, 0.3
+xs, ys = np.zeros(50_000), np.zeros(50_000)
+cx, cy = 0.1, 0.1
+for i in range(51_000):
+    nx, ny = 1.0 - a * cx * cx + cy, b * cx
+    cx, cy = nx, ny
+    if i >= 1_000:
+        xs[i - 1_000], ys[i - 1_000] = cx, cy
+print(f"Henon attractor sampled: {len(xs)} points, x in [{xs.min():.2f}, {xs.max():.2f}]")</pre>
+      <pre id="leanCode" class="hidden rounded-xl bg-slate-950 text-slate-100 p-4 sm:p-5 text-xs leading-relaxed overflow-x-auto">import Mathlib.Topology.MetricSpace.Basic
+import Mathlib.Tactic.Linarith
+
+/-!
+# Prediction Deviation Sets in Dynamical Systems (Lean 4 Formalization)
+
+Formal proof of the one-step error propagation inequality and backward/invariance
+results for prediction deviation sets on a metric space.
+-/
+
+variable {X : Type*} [MetricSpace X]
+
+/-- Pointwise prediction error between predictor `f` and true evolution `Φ`. -/
+def predError (Φ f : X → X) (x : X) : ℝ :=
+  dist (f x) (Φ x)
+
+/-- Pointwise commutator (order gap) between `f` and `Φ`. -/
+def commGap (Φ f : X → X) (x : X) : ℝ :=
+  dist (f (Φ x)) (Φ (f x))
+
+/-- Threshold prediction deviation set `D_η = {x | e(x) &gt; η}`. -/
+def devSet (Φ f : X → X) (η : ℝ) : Set X :=
+  {x | predError Φ f x &gt; η}
+
+/-- **Theorem 1 (One-Step Error Propagation):**
+If `Φ` is `L`-Lipschitz, then `e(Φ(x)) ≤ L * e(x) + δ(x)` for every `x : X`. -/
+theorem error_propagation
+    (Φ f : X → X) (L : ℝ)
+    (hLip : ∀ a b : X, dist (Φ a) (Φ b) ≤ L * dist a b)
+    (x : X) :
+    predError Φ f (Φ x) ≤ L * predError Φ f x + commGap Φ f x := by
+  unfold predError commGap
+  have h1 : dist (f (Φ x)) (Φ (Φ x)) ≤
+      dist (f (Φ x)) (Φ (f x)) + dist (Φ (f x)) (Φ (Φ x)) :=
+    dist_triangle (f (Φ x)) (Φ (f x)) (Φ (Φ x))
+  have h2 : dist (Φ (f x)) (Φ (Φ x)) ≤ L * dist (f x) (Φ x) :=
+    hLip (f x) (Φ x)
+  linarith
+
+/-- **Corollary 1a (Backward Inclusion under Almost-Commutation):**
+If `δ(x) ≤ ε` everywhere and `L &gt; 0`, then `Φ⁻¹(D_η) ⊆ D_{(η - ε) / L}`. -/
+theorem backward_inclusion
+    (Φ f : X → X) (L ε η : ℝ)
+    (hL : 0 &lt; L)
+    (hLip : ∀ a b : X, dist (Φ a) (Φ b) ≤ L * dist a b)
+    (hComm : ∀ x : X, commGap Φ f x ≤ ε) :
+    Φ ⁻¹' devSet Φ f η ⊆ devSet Φ f ((η - ε) / L) := by
+  intro x hx
+  simp only [Set.mem_preimage, devSet, Set.mem_setOf_eq] at hx ⊢
+  have hprop := error_propagation Φ f L hLip x
+  have hc := hComm x
+  have hmul : η - ε &lt; L * predError Φ f x := by linarith
+  exact (div_lt_iff₀ hL).2 (by linarith)
+
+/-- **Corollary 1b (Exact Commutation — No Continuity Needed):**
+If `f ∘ Φ = Φ ∘ f`, then `f(x) = Φ(x) → f(Φ(x)) = Φ(Φ(x))`. -/
+theorem exact_comm_backward
+    (Φ f : X → X) (hComm : ∀ x : X, f (Φ x) = Φ (f x)) :
+    ∀ x : X, f x = Φ x → f (Φ x) = Φ (Φ x) := by
+  intro x hx
+  rw [hComm x, hx]
+
+/-- **Corollary 1c (Exact Invariance for Injective Maps):**
+If `f ∘ Φ = Φ ∘ f` and `Φ` is injective, then `f(Φ(x)) ≠ Φ(Φ(x)) ↔ f(x) ≠ Φ(x)`. -/
+theorem exact_comm_injective_iff
+    (Φ f : X → X)
+    (hComm : ∀ x : X, f (Φ x) = Φ (f x))
+    (hInj : Function.Injective Φ)
+    (x : X) :
+    f (Φ x) ≠ Φ (Φ x) ↔ f x ≠ Φ x := by
+  constructor
+  · intro h hEq
+    exact h (exact_comm_backward Φ f hComm x hEq)
+  · intro h hEq
+    rw [hComm x] at hEq
+    exact h (hInj hEq)
+</pre>
+    </section>
+
+    <!-- Footer -->
+    <footer class="text-center text-xs text-slate-500 pb-6 space-y-1">
+      <p><strong>Ibrahim Acikgoz</strong> &middot; Introductory self-study project in dynamical systems &middot; <span class="font-mono">acikgozibrahim032@gmail.com</span></p>
+      <p>Transparency note: The mathematical idea and geometric framing are my own; AI tools assisted with Python verification scripts and web visualization code.</p>
+    </footer>
+  </main>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-lg"></div>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById('simCanvas');
+      const ctx = canvas.getContext('2d');
+      const epsSlider = document.getElementById('epsSlider');
+      const etaSlider = document.getElementById('etaSlider');
+      const epsVal = document.getElementById('epsVal');
+      const etaVal = document.getElementById('etaVal');
+      const mMuA = document.getElementById('mMuA');
+      const mBeta = document.getElementById('mBeta');
+      const mSym = document.getElementById('mSym');
+      const mBound = document.getElementById('mBound');
+      const boundBadge = document.getElementById('boundBadge');
+      const sysFormula = document.getElementById('sysFormula');
+      const sysNote = document.getElementById('sysNote');
+      const toggleAnimBtn = document.getElementById('toggleAnimBtn');
+      const resetBtn = document.getElementById('resetBtn');
+
+      let activeSystem = 'doubling';
+      let animating = true;
+      let animT = 0;
+      let rafId = null;
+
+      // Precompute Henon attractor points once
+      const henonPts = [];
+      (function buildHenon() {
+        let x = 0.1, y = 0.1;
+        for (let i = 0; i < 6500; i++) {
+          const nx = 1 - 1.4 * x * x + y;
+          const ny = 0.3 * x;
+          x = nx; y = ny;
+          if (i >= 500) henonPts.push([x, y]);
+        }
+      })();
+
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function circleDist(a, b) {
+        let d = ((a - b) % 1 + 1) % 1;
+        return Math.min(d, 1 - d);
+      }
+
+      function updateReadouts(muA, beta, sym, note) {
+        const bound = 2 * beta;
+        mMuA.textContent = muA.toFixed(4);
+        mBeta.textContent = beta.toFixed(4);
+        mSym.textContent = sym.toFixed(4);
+        mBound.textContent = bound.toFixed(4);
+        sysNote.textContent = note;
+        const ok = sym <= bound + 1e-6;
+        boundBadge.textContent = ok ? 'Bound holds' : 'Exceeds (check L)';
+        boundBadge.className = ok
+          ? 'text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800'
+          : 'text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
+      }
+
+      function drawDoubling(W, H, eps0, eta) {
+        const L = 2.0;
+        const eps = 1.5 * Math.sqrt(3) * eps0;
+        const etaLow = Math.max(0, (eta - eps) / L);
+        const N = 1200;
+
+        let countA = 0, countBeta = 0, countSym = 0;
+        const errs = new Float32Array(N);
+        const classes = new Uint8Array(N); // 0=blue, 1=amber, 2=red
+
+        for (let i = 0; i < N; i++) {
+          const x = i / N;
+          const phiX = (2 * x) % 1;
+          const fx = (4 * x + eps0 * Math.sin(2 * Math.PI * x)) % 1;
+          const fPhiX = (4 * phiX + eps0 * Math.sin(2 * Math.PI * phiX)) % 1;
+          const phiPhiX = (2 * phiX) % 1;
+          const ex = circleDist(fx, phiX);
+          const ePhix = circleDist(fPhiX, phiPhiX);
+          errs[i] = ex;
+
+          const inA = ex > eta;
+          const inPhiInvA = ePhix > eta;
+          if (inA) { countA++; classes[i] = 2; }
+          else if (ex > etaLow) { countBeta++; classes[i] = 1; }
+          else { classes[i] = 0; }
+          if (inA !== inPhiInvA) countSym++;
+        }
+
+        // Background & grid
+        ctx.fillStyle = '#020617';
+        ctx.fillRect(0, 0, W, H);
+        const padL = 46, padR = 18, padT = 20, padB = 34;
+        const pw = W - padL - padR;
+        const ph = H - padT - padB;
+        const maxY = 0.52;
+
+        const yMap = (v) => padT + ph * (1 - Math.min(v, maxY) / maxY);
+
+        // Shaded horizontal bands
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.14)';
+        ctx.fillRect(padL, padT, pw, yMap(eta) - padT);
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.16)';
+        ctx.fillRect(padL, yMap(eta), pw, yMap(etaLow) - yMap(eta));
+        ctx.fillStyle = 'rgba(59, 130, 246, 0.12)';
+        ctx.fillRect(padL, yMap(etaLow), pw, padT + ph - yMap(etaLow));
+
+        // Threshold lines
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = '#f87171';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(padL, yMap(eta)); ctx.lineTo(padL + pw, yMap(eta)); ctx.stroke();
+        ctx.strokeStyle = '#fbbf24';
+        ctx.beginPath(); ctx.moveTo(padL, yMap(etaLow)); ctx.lineTo(padL + pw, yMap(etaLow)); ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Plot error curve colored by region
+        for (let i = 0; i < N - 1; i++) {
+          const x1 = padL + (i / N) * pw;
+          const x2 = padL + ((i + 1) / N) * pw;
+          ctx.strokeStyle = classes[i] === 2 ? '#ef4444' : classes[i] === 1 ? '#fbbf24' : '#60a5fa';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(x1, yMap(errs[i]));
+          ctx.lineTo(x2, yMap(errs[i + 1]));
+          ctx.stroke();
+        }
+
+        // Animated sample point jumping x -> 2x mod 1
+        const sampleX = (0.137 + animT * 0.0025) % 1;
+        const samplePhi = (2 * sampleX) % 1;
+        const sx1 = padL + sampleX * pw;
+        const sy1 = yMap(circleDist((4 * sampleX + eps0 * Math.sin(2 * Math.PI * sampleX)) % 1, samplePhi));
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(sx1, sy1, 4.5, 0, Math.PI * 2); ctx.fill();
+
+        // Axes & labels
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + ph); ctx.lineTo(padL + pw, padT + ph);
+        ctx.stroke();
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '11px Inter, sans-serif';
+        ctx.fillText('e(x)', 10, padT + 10);
+        ctx.fillText('0.5', 14, yMap(0.5) + 4);
+        ctx.fillText('0.0', 14, padT + ph + 4);
+        ctx.fillText('State x in [0, 1)', padL + pw / 2 - 42, H - 10);
+        ctx.fillStyle = '#fca5a5';
+        ctx.fillText('\u03B7 = ' + eta.toFixed(3), padL + 6, Math.max(padT + 12, yMap(eta) - 4));
+
+        sysFormula.textContent = '\u03A6(x) = 2x mod 1,  L = 2';
+        updateReadouts(
+          countA / N,
+          countBeta / N,
+          countSym / N,
+          'On the chaotic doubling map, points can only enter the red zone D_\u03B7 from the amber border strip S_\u03B7.'
+        );
+      }
+
+      function drawDisk(W, H, eps0, eta) {
+        const theta = 0.55;
+        const c = Math.cos(theta), s = Math.sin(theta);
+        const L = 1.0;
+        const etaLow = Math.max(0, (eta - eps0 * 2) / L);
+
+        ctx.fillStyle = '#020617';
+        ctx.fillRect(0, 0, W, H);
+        const cx = W / 2, cy = H / 2;
+        const scale = Math.min(W, H) * 0.24;
+
+        // Draw colored grid
+        const grid = 64;
+        const range = 2.0;
+        let countA = 0, countBeta = 0, countSym = 0, total = 0;
+
+        for (let ix = 0; ix < grid; ix++) {
+          for (let iy = 0; iy < grid; iy++) {
+            const x = -range + (2 * range) * (ix + 0.5) / grid;
+            const y = -range + (2 * range) * (iy + 0.5) / grid;
+            const r = Math.hypot(x, y);
+            const phiX = c * x - s * y, phiY = s * x + c * y;
+            const denom = Math.max(1, r);
+            const fx = phiX / denom + eps0 * Math.sin(y * 2.5);
+            const fy = phiY / denom + eps0 * Math.cos(x * 2.5);
+            const ex = Math.hypot(fx - phiX, fy - phiY);
+
+            const phi2X = c * phiX - s * phiY, phi2Y = s * phiX + c * phiY;
+            const fPhiX = phi2X / denom + eps0 * Math.sin(phiY * 2.5);
+            const fPhiY = phi2Y / denom + eps0 * Math.cos(phiX * 2.5);
+            const ePhix = Math.hypot(fPhiX - phi2X, fPhiY - phi2Y);
+
+            const inA = ex > eta;
+            const inPhiInvA = ePhix > eta;
+            total++;
+            if (inA) countA++;
+            else if (ex > etaLow) countBeta++;
+            if (inA !== inPhiInvA) countSym++;
+
+            ctx.fillStyle = inA ? 'rgba(239,68,68,0.68)' : (ex > etaLow ? 'rgba(251,191,36,0.75)' : 'rgba(59,130,246,0.58)');
+            const px = cx + x * scale - (range * scale / grid);
+            const py = cy - y * scale - (range * scale / grid);
+            const cell = (2 * range * scale / grid) + 0.7;
+            ctx.fillRect(px, py, cell, cell);
+          }
+        }
+
+        // Unit circle outline
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(cx, cy, scale, 0, Math.PI * 2); ctx.stroke();
+
+        // Animated rotating points inside & outside
+        const ang = animT * 0.025;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(cx + 0.65 * scale * Math.cos(ang), cy - 0.65 * scale * Math.sin(ang), 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath(); ctx.arc(cx + 1.45 * scale * Math.cos(ang), cy - 1.45 * scale * Math.sin(ang), 4.5, 0, Math.PI * 2); ctx.fill();
+
+        sysFormula.textContent = '\u03A6(x) = R_\u03B8 x,  f(x) = R_\u03B8 x / max(1, ||x||) + \u03B5\u2080';
+        updateReadouts(
+          countA / total,
+          countBeta / total,
+          countSym / total,
+          'At \u03B5\u2080 = 0, the disk interior and exterior commute exactly (\u03B4 = 0) and never exchange points.'
+        );
+      }
+
+      function drawHenon(W, H, eps0, eta) {
+        ctx.fillStyle = '#020617';
+        ctx.fillRect(0, 0, W, H);
+        const L = 3.5; // local stretching bound on attractor
+        const eps = eps0 * 2.5;
+        const etaLow = Math.max(0, (eta - eps) / L);
+
+        let countA = 0, countBeta = 0, countSym = 0;
+        const N = henonPts.length;
+
+        const mapX = (x) => W * 0.5 + x * (W * 0.32);
+        const mapY = (y) => H * 0.5 - y * (H * 1.05);
+
+        for (let i = 0; i < N; i++) {
+          const x = henonPts[i][0], y = henonPts[i][1];
+          const px = 1 - 1.4 * x * x + y, py = 0.3 * x;
+          // Approximate predictor with quadratic mismatch + perturbation
+          const fx = px + 0.18 * x * x * (0.4 + eps0 * 8) + eps0 * Math.sin(3 * y);
+          const fy = py + eps0 * Math.cos(3 * x);
+          const ex = Math.hypot(fx - px, fy - py);
+
+          const p2x = 1 - 1.4 * px * px + py, p2y = 0.3 * px;
+          const fpx = p2x + 0.18 * px * px * (0.4 + eps0 * 8) + eps0 * Math.sin(3 * py);
+          const fpy = p2y + eps0 * Math.cos(3 * px);
+          const ePhix = Math.hypot(fpx - p2x, fpy - p2y);
+
+          const inA = ex > eta;
+          const inPhiInvA = ePhix > eta;
+          if (inA) countA++;
+          else if (ex > etaLow) countBeta++;
+          if (inA !== inPhiInvA) countSym++;
+
+          ctx.fillStyle = inA ? '#ef4444' : (ex > etaLow ? '#fbbf24' : '#38bdf8');
+          ctx.fillRect(mapX(x), mapY(y), 1.8, 1.8);
+        }
+
+        // Animated point moving along attractor
+        const idx = Math.floor(animT * 1.5) % N;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(mapX(henonPts[idx][0]), mapY(henonPts[idx][1]), 4.5, 0, Math.PI * 2); ctx.fill();
+
+        sysFormula.textContent = 'H\u00E9non: (x, y) \u21A6 (1 \u2212 1.4x\u00B2 + y, 0.3x)';
+        updateReadouts(
+          countA / N,
+          countBeta / N,
+          countSym / N,
+          'On the fractal H\u00E9non attractor, high-error regions cluster along high-curvature folds where stretching is strongest.'
+        );
+      }
+
+      function render() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const W = rect.width, H = rect.height;
+        const eps0 = parseFloat(epsSlider.value);
+        const eta = parseFloat(etaSlider.value);
+        epsVal.textContent = eps0.toFixed(3);
+        etaVal.textContent = eta.toFixed(3);
+
+        if (activeSystem === 'doubling') drawDoubling(W, H, eps0, eta);
+        else if (activeSystem === 'disk') drawDisk(W, H, eps0, eta);
+        else drawHenon(W, H, eps0, eta);
+      }
+
+      function loop() {
+        if (animating) animT += 1;
+        render();
+        rafId = requestAnimationFrame(loop);
+      }
+
+      function setSystem(sys) {
+        activeSystem = sys;
+        document.querySelectorAll('.sys-tab').forEach((btn) => {
+          const active = btn.id === 'tab-' + sys;
+          btn.className = active
+            ? 'sys-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-blue-800 shadow-sm transition'
+            : 'sys-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition';
+        });
+        if (sys === 'doubling') { epsSlider.value = '0.015'; etaSlider.value = '0.120'; }
+        else if (sys === 'disk') { epsSlider.value = '0.000'; etaSlider.value = '0.200'; }
+        else { epsSlider.value = '0.015'; etaSlider.value = '0.100'; }
+        render();
+      }
+
+      document.getElementById('tab-doubling').addEventListener('click', () => setSystem('doubling'));
+      document.getElementById('tab-disk').addEventListener('click', () => setSystem('disk'));
+      document.getElementById('tab-henon').addEventListener('click', () => setSystem('henon'));
+      epsSlider.addEventListener('input', render);
+      etaSlider.addEventListener('input', render);
+
+      toggleAnimBtn.addEventListener('click', () => {
+        animating = !animating;
+        toggleAnimBtn.textContent = animating ? 'Pause Orbit' : 'Resume Orbit';
+      });
+
+      resetBtn.addEventListener('click', () => setSystem(activeSystem));
+
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.classList.remove('hidden');
+        setTimeout(() => toast.classList.add('hidden'), 2200);
+      }
+
+      let activeCodeTab = 'py';
+      const pyPre = document.getElementById('pythonCode');
+      const leanPre = document.getElementById('leanCode');
+      const tabPyBtn = document.getElementById('code-tab-py');
+      const tabLeanBtn = document.getElementById('code-tab-lean');
+      const downloadBtn = document.getElementById('downloadCodeBtn');
+
+      function setCodeTab(tab) {
+        activeCodeTab = tab;
+        const isPy = tab === 'py';
+        pyPre.classList.toggle('hidden', !isPy);
+        leanPre.classList.toggle('hidden', isPy);
+        tabPyBtn.className = isPy
+          ? 'px-3 py-1 rounded-md text-xs font-semibold bg-white text-blue-800 shadow-sm transition'
+          : 'px-3 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+        tabLeanBtn.className = !isPy
+          ? 'px-3 py-1 rounded-md text-xs font-semibold bg-white text-blue-800 shadow-sm transition'
+          : 'px-3 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+        downloadBtn.textContent = isPy ? 'Download .py' : 'Download .lean';
+      }
+
+      tabPyBtn.addEventListener('click', () => setCodeTab('py'));
+      tabLeanBtn.addEventListener('click', () => setCodeTab('lean'));
+
+      function fallbackCopy(text, label) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(label + ' copied!');
+      }
+
+      document.getElementById('copyCodeBtn').addEventListener('click', () => {
+        const isPy = activeCodeTab === 'py';
+        const text = (isPy ? pyPre : leanPre).textContent;
+        const label = isPy ? 'Python script' : 'Lean 4 proof';
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast(label + ' copied!')).catch(() => fallbackCopy(text, label));
+        } else {
+          fallbackCopy(text, label);
+        }
+      });
+
+      downloadBtn.addEventListener('click', () => {
+        const isPy = activeCodeTab === 'py';
+        const text = (isPy ? pyPre : leanPre).textContent;
+        const filename = isPy ? 'experiments.py' : 'PredictionDeviation.lean';
+        const blob = new Blob([text], { type: 'text/plain' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Downloaded ' + filename);
+      });
+
+      window.addEventListener('resize', () => { resizeCanvas(); render(); });
+      window.addEventListener('load', () => {
+        resizeCanvas();
+        if (rafId) cancelAnimationFrame(rafId);
+        loop();
+      });
+    })();
+  </script>
+</body>
+</html>
